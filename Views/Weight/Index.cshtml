@@ -253,9 +253,9 @@ async function deleteLog(id) {
             const row = document.querySelector(`tr[data-log-id="${id}"]`);
             if (row) { row.style.opacity = '0'; row.style.transition = 'opacity .3s'; setTimeout(() => row.remove(), 300); }
         } else {
-            alert(data.error || 'Error');
+            alert('@(isRtl ? "تعذّر حذف السجل." : "We could not delete this entry.")');
         }
-    } catch { alert('Network error'); }
+    } catch { alert('@(isRtl ? "خطأ في الاتصال." : "Network error.")'); }
 }
 </script>
 }
