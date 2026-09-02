@@ -71,6 +71,31 @@ public class ClinicAppointmentsServiceTests
         Assert.Null(await service.GetAppointmentAsync(999, fx.Clinic.Id));
     }
 
+    [Fact]
+    public async Task Invalid_appointment_values_are_normalized_before_persistence()
+    {
+        var fx = await TestDb.SeedClinicFixtureAsync();
+        var service = CreateService(fx, fx.Dietitian.Id);
+
+        var appointment = await service.CreateAppointmentAsync(fx.Clinic.Id, new ClinicAppointmentInputViewModel
+        {
+            PatientId = fx.Patient.Id,
+            StartsAt = DateTime.UtcNow.AddDays(1),
+            Status = "not-a-status",
+            DurationMinutes = 1,
+            VisitType = new string('v', 60),
+            Location = new string('l', 240),
+            Notes = new string('n', 1100)
+        });
+
+        Assert.NotNull(appointment);
+        Assert.Equal("scheduled", appointment!.Status);
+        Assert.Equal(5, appointment.DurationMinutes);
+        Assert.Equal(40, appointment.VisitType.Length);
+        Assert.Equal(200, appointment.Location!.Length);
+        Assert.Equal(1000, appointment.Notes!.Length);
+    }
+
     private static ClinicAppointmentsService CreateService(ClinicFixture fx, string userId) =>
         new(fx.Db, TestDb.CurrentUser(fx.Db, userId));
 
