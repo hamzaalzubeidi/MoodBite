@@ -87,6 +87,8 @@ public sealed class MoodBiteWebApplicationFactory : WebApplicationFactory<Progra
         await EnsureUserAsync(userManager, "owner-route", ApplicationRoles.ClinicOwner);
         await EnsureUserAsync(userManager, "dietitian-route", ApplicationRoles.Dietitian);
         await EnsureUserAsync(userManager, "staff-route", ApplicationRoles.ClinicStaff);
+        await EnsureUserAsync(userManager, "other-dietitian-route", ApplicationRoles.Dietitian);
+        await EnsureUserAsync(userManager, "other-patient-route", ApplicationRoles.User);
 
         if (!await db.Clinics.AnyAsync(c => c.Slug == "route-test-clinic"))
         {
@@ -123,6 +125,32 @@ public sealed class MoodBiteWebApplicationFactory : WebApplicationFactory<Progra
                 DietSlug = "mediterranean",
                 CalorieTarget = 1700,
                 WaterGoal = 8
+            });
+
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.Clinics.AnyAsync(c => c.Slug == "other-route-test-clinic"))
+        {
+            var clinic = new Clinic { Name = "Other Route Test Clinic", Slug = "other-route-test-clinic", IsActive = true };
+            db.Clinics.Add(clinic);
+            await db.SaveChangesAsync();
+
+            db.ClinicMembers.Add(new ClinicMember
+            {
+                ClinicId = clinic.Id,
+                UserId = "other-dietitian-route",
+                Role = ApplicationRoles.Dietitian,
+                IsActive = true
+            });
+            db.ClinicPatients.Add(new ClinicPatient
+            {
+                ClinicId = clinic.Id,
+                PatientId = "other-patient-route",
+                PrimaryDietitianId = "other-dietitian-route",
+                Status = "active",
+                ConsentGranted = true,
+                ConsentGrantedAt = DateTime.UtcNow
             });
 
             await db.SaveChangesAsync();
