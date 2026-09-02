@@ -6,6 +6,8 @@ using MoodBite.Data;
 using MoodBite.Models;
 using MoodBite.Services;
 using System.Text.Json;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
 
 namespace MoodBite.Controllers
 {
@@ -42,6 +44,15 @@ namespace MoodBite.Controllers
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Unauthorized();
+
+            if (age is < 1 or > 120 ||
+                !IsInRange(height, 80, 250) ||
+                !IsInRange(weight, 20, 500) ||
+                waterGoal is < 1 or > 30)
+            {
+                TempData["Error"] = _t.Get("common.error");
+                return RedirectToAction("Index");
+            }
 
             var dietSlug = RecommendDiet(goal, healthConditions ?? [], allergens ?? []);
             var calorieTarget = CalculateCalorieTarget(age, gender, height, weight, goal, activityLevel);
@@ -105,26 +116,51 @@ namespace MoodBite.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UploadPicture(IFormFile picture)
+        [RequestSizeLimit(10 * 1024 * 1024)]
+        public async Task<IActionResult> UploadPicture(IFormFile? picture)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null || picture == null || picture.Length == 0)
                 return RedirectToAction("Index");
 
-            var ext = Path.GetExtension(picture.FileName).ToLower();
-            if (!new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" }.Contains(ext))
+            if (picture.Length > 8 * 1024 * 1024)
             {
                 TempData["Error"] = _t.Get("profile.unsupportedFile");
                 return RedirectToAction("Index");
             }
 
-            var fileName = $"{user.Id}_{DateTime.UtcNow.Ticks}{ext}";
+            byte[] imageBytes;
+            try
+            {
+                await using var input = picture.OpenReadStream();
+                var info = await Image.IdentifyAsync(input);
+                if (info == null || info.Width <= 0 || info.Height <= 0 ||
+                    (long)info.Width * info.Height > 12_000_000)
+                {
+                    TempData["Error"] = _t.Get("profile.unsupportedFile");
+                    return RedirectToAction("Index");
+                }
+
+                input.Position = 0;
+                using var image = await Image.LoadAsync(
+                    new DecoderOptions { MaxFrames = 1, SkipMetadata = true },
+                    input);
+                await using var output = new MemoryStream();
+                await image.SaveAsJpegAsync(output, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 85 });
+                imageBytes = output.ToArray();
+            }
+            catch (Exception ex) when (ex is ImageFormatException || ex is InvalidImageContentException)
+            {
+                TempData["Error"] = _t.Get("profile.unsupportedFile");
+                return RedirectToAction("Index");
+            }
+
+            var fileName = $"{user.Id}_{DateTime.UtcNow.Ticks}_{Guid.NewGuid():N}.jpg";
             var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
             Directory.CreateDirectory(uploadsPath);
             var filePath = Path.Combine(uploadsPath, fileName);
 
-            using (var stream = new FileStream(filePath, FileMode.Create))
-                await picture.CopyToAsync(stream);
+            await System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
 
             user.ProfilePicture = fileName;
             await _userManager.UpdateAsync(user);
@@ -173,5 +209,8 @@ namespace MoodBite.Controllers
             if (goal == "improve-health") return "mediterranean";
             return "mediterranean";
         }
+
+        private static bool IsInRange(double value, double min, double max) =>
+            double.IsFinite(value) && value >= min && value <= max;
     }
 }

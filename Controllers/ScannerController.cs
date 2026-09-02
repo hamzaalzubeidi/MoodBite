@@ -7,6 +7,9 @@ using MoodBite.Data;
 using MoodBite.Models;
 using MoodBite.Services;
 using System.Text.Json;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Processing;
 
 namespace MoodBite.Controllers
 {
@@ -20,7 +23,7 @@ namespace MoodBite.Controllers
         private readonly GeminiService _geminiService;
 
         private static readonly HashSet<string> AllowedImageTypes = new(StringComparer.OrdinalIgnoreCase)
-            { "image/jpeg", "image/jpg", "image/png", "image/webp", "image/heic" };
+            { "image/jpeg", "image/jpg", "image/png", "image/webp" };
 
         public ScannerController(
             ApplicationDbContext db,
@@ -132,35 +135,60 @@ namespace MoodBite.Controllers
             if (photo == null || photo.Length == 0)
                 return Json(new { success = false, error = "no_file" });
 
-            var mime = photo.ContentType?.ToLower() ?? "";
+            var mime = photo.ContentType?.ToLowerInvariant() ?? "";
             if (!AllowedImageTypes.Contains(mime))
                 return Json(new { success = false, error = "invalid_type" });
 
             if (photo.Length > 8 * 1024 * 1024)
                 return Json(new { success = false, error = "too_large" });
 
-            // Save image
+            byte[] imageBytes;
+            try
+            {
+                await using var input = photo.OpenReadStream();
+                var info = await Image.IdentifyAsync(input);
+                if (info == null || info.Width <= 0 || info.Height <= 0 ||
+                    (long)info.Width * info.Height > 12_000_000)
+                {
+                    return Json(new { success = false, error = "invalid_content" });
+                }
+
+                input.Position = 0;
+                using var image = await Image.LoadAsync(
+                    new DecoderOptions { MaxFrames = 1, SkipMetadata = true },
+                    input);
+                if (image.Width > 1600)
+                {
+                    image.Mutate(x => x.Resize(new ResizeOptions
+                    {
+                        Size = new Size(1600, 0),
+                        Mode = ResizeMode.Max
+                    }));
+                }
+
+                await using var output = new MemoryStream();
+                await image.SaveAsJpegAsync(output,
+                    new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 85 });
+                imageBytes = output.ToArray();
+            }
+            catch (Exception ex) when (ex is ImageFormatException || ex is InvalidImageContentException)
+            {
+                return Json(new { success = false, error = "invalid_content" });
+            }
+
             var userFolder = Path.Combine(
                 Directory.GetCurrentDirectory(), "wwwroot", "uploads", "food-scans", user.Id);
             Directory.CreateDirectory(userFolder);
-            var ext      = Path.GetExtension(photo.FileName).ToLower();
-            if (string.IsNullOrEmpty(ext)) ext = mime.Contains("png") ? ".png" : ".jpg";
-            var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid().ToString("N")[..6]}{ext}";
+            const string safeMime = "image/jpeg";
+            var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}.jpg";
             var filePath = Path.Combine(userFolder, fileName);
-
-            byte[] imageBytes;
-            await using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await photo.CopyToAsync(stream);
-            }
-            imageBytes = await System.IO.File.ReadAllBytesAsync(filePath);
 
             // Call Gemini Vision
             string analysisJson;
             try
             {
                 var lang = user.PreferredLanguage ?? "ar";
-                analysisJson = await _geminiService.AnalyzeFoodPhotoAsync(imageBytes, mime, lang);
+                analysisJson = await _geminiService.AnalyzeFoodPhotoAsync(imageBytes, safeMime, lang);
             }
             catch
             {
@@ -183,6 +211,7 @@ namespace MoodBite.Controllers
             }
 
             // Persist scan
+            await System.IO.File.WriteAllBytesAsync(filePath, imageBytes);
             var relativePath = $"/uploads/food-scans/{user.Id}/{fileName}";
             var scan = new FoodScan
             {
@@ -191,10 +220,10 @@ namespace MoodBite.Controllers
                 FoodNameAr      = result.NameAr ?? "",
                 FoodNameEn      = result.NameEn ?? "",
                 Confidence      = Math.Clamp(result.Confidence, 0, 100),
-                Calories        = Math.Max(0, result.Calories),
-                Protein         = Math.Max(0, result.Protein),
-                Carbs           = Math.Max(0, result.Carbs),
-                Fats            = Math.Max(0, result.Fats),
+                Calories        = ClampMetric(result.Calories, 20_000),
+                Protein         = ClampMetric(result.Protein, 2_000),
+                Carbs           = ClampMetric(result.Carbs, 3_000),
+                Fats            = ClampMetric(result.Fats, 2_000),
                 ServingSize     = result.ServingSize ?? "",
                 ServingSizeAr   = result.ServingSizeAr ?? "",
                 DescriptionEn   = result.DescriptionEn,
@@ -280,6 +309,14 @@ namespace MoodBite.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Unauthorized();
 
+            if (!IsInRange(calories, 0, 20_000) ||
+                !IsInRange(protein, 0, 2_000) ||
+                !IsInRange(carbs, 0, 3_000) ||
+                !IsInRange(fats, 0, 2_000))
+            {
+                return BadRequest(new { success = false, error = "invalid_values" });
+            }
+
             var profile = await _db.HealthProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
             var target  = profile?.CalorieTarget ?? 2000;
             var today   = DateTime.Today;
@@ -320,6 +357,12 @@ namespace MoodBite.Controllers
 
             return View(scans);
         }
+
+        private static bool IsInRange(double value, double min, double max) =>
+            double.IsFinite(value) && value >= min && value <= max;
+
+        private static double ClampMetric(double value, double max) =>
+            double.IsFinite(value) ? Math.Clamp(value, 0, max) : 0;
     }
 
     // DTO for Gemini response deserialization

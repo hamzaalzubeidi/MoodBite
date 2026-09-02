@@ -182,6 +182,9 @@ namespace MoodBite.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Unauthorized();
 
+            if (string.IsNullOrWhiteSpace(instruction) || instruction.Length > 2_000)
+                return BadRequest(new { success = false, error = _t.Get("common.error") });
+
             var aiPlan = await _db.MealPlans
                 .Where(m => m.UserId == user.Id && m.PlanType == "ai")
                 .OrderByDescending(m => m.CreatedAt)

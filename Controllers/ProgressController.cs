@@ -6,6 +6,7 @@ using MoodBite.Data;
 using MoodBite.Models;
 using MoodBite.Services;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
 using SixLabors.ImageSharp.Processing;
 using System.Text;
 
@@ -77,9 +78,20 @@ namespace MoodBite.Controllers
                     Image image;
                     try
                     {
-                        image = await Image.LoadAsync(inputStream);
+                        var info = await Image.IdentifyAsync(inputStream);
+                        if (info == null || info.Width <= 0 || info.Height <= 0 ||
+                            (long)info.Width * info.Height > 12_000_000)
+                        {
+                            TempData["Error"] = _t.Get("profile.unsupportedFile");
+                            return RedirectToAction("Index");
+                        }
+
+                        inputStream.Position = 0;
+                        image = await Image.LoadAsync(
+                            new DecoderOptions { MaxFrames = 1, SkipMetadata = true },
+                            inputStream);
                     }
-                    catch (Exception ex) when (ex is UnknownImageFormatException || ex is InvalidImageContentException)
+                    catch (Exception ex) when (ex is ImageFormatException || ex is InvalidImageContentException)
                     {
                         TempData["Error"] = _t.Get("profile.unsupportedFile");
                         return RedirectToAction("Index");

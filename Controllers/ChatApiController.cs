@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using MoodBite.Data;
 using MoodBite.Models;
 using MoodBite.Services;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -262,6 +263,8 @@ namespace MoodBite.Controllers
 
     public class ChatRequest
     {
+        [Required]
+        [MaxLength(4000)]
         public string Message { get; set; } = string.Empty;
     }
 }
