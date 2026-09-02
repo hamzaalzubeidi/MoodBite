@@ -70,20 +70,21 @@ namespace MoodBite.Services
             }
 
             var isPlatformAdmin = await _clinicAccess.IsPlatformAdminAsync(currentUserId, cancellationToken);
-            var isClinicMember = await _clinicAccess.IsClinicMemberAsync(
-                currentUserId,
-                resolvedClinicId.Value,
-                cancellationToken: cancellationToken);
-            if (!isPlatformAdmin && !isClinicMember)
+            if (!isPlatformAdmin && !await _clinicAccess.IsClinicMemberAsync(
+                    currentUserId,
+                    resolvedClinicId.Value,
+                    cancellationToken: cancellationToken))
             {
                 return null;
             }
 
+            // Archived/discharged links remain available for authorized history,
+            // but non-admin clinic members must have explicit patient consent.
             var patientBelongsToClinic = await _clinicAccess.PatientBelongsToClinicAsync(
                 patientId,
                 resolvedClinicId.Value,
                 activeOnly: false,
-                requireConsent: false,
+                requireConsent: !isPlatformAdmin,
                 cancellationToken: cancellationToken);
             if (!patientBelongsToClinic)
             {

@@ -139,11 +139,21 @@ namespace MoodBite.Areas.Clinic.Controllers
                         ConsentGranted = p.ConsentGranted,
                         LinkedAt = p.LinkedAt,
                         PrimaryDietitianName = p.PrimaryDietitian != null ? p.PrimaryDietitian.FullName : null,
-                        DietSlug = p.Patient.HealthProfile != null ? p.Patient.HealthProfile.DietSlug : null,
-                        Goal = p.Patient.HealthProfile != null ? p.Patient.HealthProfile.Goal : null,
-                        Weight = p.Patient.HealthProfile != null ? p.Patient.HealthProfile.Weight : null,
-                        CalorieTarget = p.Patient.HealthProfile != null ? p.Patient.HealthProfile.CalorieTarget : null,
-                        ProfileUpdatedAt = p.Patient.HealthProfile != null ? p.Patient.HealthProfile.UpdatedAt : null
+                        DietSlug = p.ConsentGranted && p.Patient.HealthProfile != null
+                            ? p.Patient.HealthProfile.DietSlug
+                            : null,
+                        Goal = p.ConsentGranted && p.Patient.HealthProfile != null
+                            ? p.Patient.HealthProfile.Goal
+                            : null,
+                        Weight = p.ConsentGranted && p.Patient.HealthProfile != null
+                            ? p.Patient.HealthProfile.Weight
+                            : null,
+                        CalorieTarget = p.ConsentGranted && p.Patient.HealthProfile != null
+                            ? p.Patient.HealthProfile.CalorieTarget
+                            : null,
+                        ProfileUpdatedAt = p.ConsentGranted && p.Patient.HealthProfile != null
+                            ? p.Patient.HealthProfile.UpdatedAt
+                            : null
                     })
                     .Take(100)
                     .ToListAsync(cancellationToken);
@@ -209,19 +219,23 @@ namespace MoodBite.Areas.Clinic.Controllers
                 }
 
                 var isPlatformAdmin = await _clinicAccess.IsPlatformAdminAsync(currentUserId, cancellationToken);
-                var patientBelongsToClinic = await _clinicAccess.PatientBelongsToClinicAsync(
-                    patientId,
-                    resolvedClinicId.Value,
-                    activeOnly: false,
-                    requireConsent: false,
-                    cancellationToken: cancellationToken);
-
-                var canAccessPatient = patientBelongsToClinic &&
-                    (isPlatformAdmin ||
-                     await _clinicAccess.IsClinicMemberAsync(
-                         currentUserId,
-                         resolvedClinicId.Value,
-                         cancellationToken: cancellationToken));
+                var canAccessPatient = isPlatformAdmin
+                    ? await _clinicAccess.PatientBelongsToClinicAsync(
+                        patientId,
+                        resolvedClinicId.Value,
+                        activeOnly: false,
+                        requireConsent: false,
+                        cancellationToken: cancellationToken)
+                    : await _clinicAccess.IsClinicMemberAsync(
+                        currentUserId,
+                        resolvedClinicId.Value,
+                        cancellationToken: cancellationToken) &&
+                      await _clinicAccess.PatientBelongsToClinicAsync(
+                          patientId,
+                          resolvedClinicId.Value,
+                          activeOnly: false,
+                          requireConsent: true,
+                          cancellationToken: cancellationToken);
 
                 if (!canAccessPatient)
                 {
@@ -327,6 +341,7 @@ namespace MoodBite.Areas.Clinic.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("auth")]
         [Authorize(Roles = ApplicationRoles.ClinicAreaAccess)]
         public async Task<IActionResult> LinkExisting(
             ClinicLinkExistingPatientViewModel model,
@@ -352,41 +367,15 @@ namespace MoodBite.Areas.Clinic.Controllers
                     return RedirectToPatients(model.ClinicId);
                 }
 
-                var link = await _db.ClinicPatients
-                    .FirstOrDefaultAsync(p => p.ClinicId == model.ClinicId && p.PatientId == user.Id, cancellationToken);
-
-                var isNewLink = link == null;
-                if (link == null)
-                {
-                    link = new ClinicPatient
+                // An existing account must still explicitly accept the clinic invitation;
+                // looking up an email cannot grant access to its health data.
+                return await Invite(
+                    new ClinicInvitePatientViewModel
                     {
                         ClinicId = model.ClinicId,
-                        PatientId = user.Id,
-                        Status = "active",
-                        ConsentGranted = true,
-                        ConsentGrantedAt = DateTime.UtcNow
-                    };
-                    _db.ClinicPatients.Add(link);
-                }
-                else
-                {
-                    link.Status = "active";
-                    link.ConsentGranted = true;
-                    link.ConsentGrantedAt ??= DateTime.UtcNow;
-                    link.ArchivedAt = null;
-                }
-
-                await _db.SaveChangesAsync(cancellationToken);
-                await _audit.LogAsync(
-                    "clinic.patients.linked",
-                    "ClinicPatient",
-                    link.Id.ToString(),
-                    model.ClinicId,
-                    user.Id,
-                    isNewLink ? "Patient linked to clinic." : "Clinic patient link reactivated.",
-                    new { link.Status, link.ConsentGranted },
+                        Email = user.Email ?? model.Email.Trim()
+                    },
                     cancellationToken);
-                TempData["Success"] = _t.Get("clinic.patients.linked");
             }
             catch (DbException ex)
             {
