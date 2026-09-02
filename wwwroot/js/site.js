@@ -21,6 +21,14 @@ const ThemeManager = {
             html.removeAttribute('data-theme');
         }
         localStorage.setItem(this.STORAGE_KEY, theme);
+        const themeButton = document.getElementById('themeToggle');
+        if (themeButton) {
+            const label = theme === this.DARK
+                ? (themeButton.dataset.themeLabelLight || 'Switch to light theme')
+                : (themeButton.dataset.themeLabelDark || 'Switch to dark theme');
+            themeButton.setAttribute('aria-label', label);
+            themeButton.setAttribute('title', label);
+        }
         this._updateCharts(theme);
         this._updateLeafletTiles(theme);
         if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -97,37 +105,52 @@ window.addEventListener('scroll', function () {
 // ===================================================
 // TAB SYSTEM
 // ===================================================
-function initTabs(containerId) {
-    const container = document.getElementById(containerId) || document;
-    const tabBtns = container.querySelectorAll('.tab-btn');
-    tabBtns.forEach(btn => {
+function activateTab(buttons, target, scope) {
+    const localPanes = scope ? Array.from(scope.querySelectorAll('.tab-pane')) : [];
+    const panes = localPanes.length ? localPanes : (document.getElementById(target) ? [document.getElementById(target)] : []);
+    buttons.forEach(btn => {
+        const active = (btn.dataset.target || btn.dataset.tabTarget) === target;
+        btn.classList.toggle('active', active);
+        if (btn.getAttribute('role') === 'tab') {
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+            btn.tabIndex = active ? 0 : -1;
+        }
+    });
+    panes.forEach(pane => {
+        const active = pane.id === target;
+        pane.classList.toggle('active', active);
+        pane.hidden = !active;
+    });
+}
+
+function prepareTabs(buttons, scope) {
+    buttons.forEach(btn => {
+        const target = btn.dataset.target || btn.dataset.tabTarget;
+        const pane = target ? document.getElementById(target) : null;
+        btn.setAttribute('role', 'tab');
+        if (pane) {
+            if (!btn.id) btn.id = `tab-${target}-tab`;
+            btn.setAttribute('aria-controls', target);
+            pane.setAttribute('role', 'tabpanel');
+            pane.setAttribute('aria-labelledby', btn.id);
+        }
+        btn.setAttribute('aria-selected', btn.classList.contains('active') ? 'true' : 'false');
+        btn.tabIndex = btn.classList.contains('active') ? 0 : -1;
         btn.addEventListener('click', function () {
-            const target = this.dataset.target;
-            tabBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            container.querySelectorAll('.tab-pane').forEach(pane => {
-                pane.classList.remove('active');
-                if (pane.id === target) pane.classList.add('active');
-            });
+            activateTab(buttons, target, scope);
         });
     });
+}
+
+function initTabs(containerId) {
+    const container = document.getElementById(containerId) || document;
+    prepareTabs(Array.from(container.querySelectorAll('.tab-btn')), container);
 }
 
 document.addEventListener('DOMContentLoaded', function () {
     // Init all tab containers
     document.querySelectorAll('[data-tabs-container]').forEach(container => {
-        const tabBtns = container.querySelectorAll('.tab-btn');
-        tabBtns.forEach(btn => {
-            btn.addEventListener('click', function () {
-                const target = this.dataset.target;
-                tabBtns.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                container.querySelectorAll('.tab-pane').forEach(pane => {
-                    pane.classList.remove('active');
-                    if (pane.id === target) pane.classList.add('active');
-                });
-            });
-        });
+        prepareTabs(Array.from(container.querySelectorAll('.tab-btn')), container);
     });
 
     // Global tab groups
@@ -136,12 +159,8 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function () {
             const target = this.dataset.tabTarget;
             const group = this.dataset.tabGroup || 'default';
-            document.querySelectorAll(`[data-tab-group="${group}"]`).forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            document.querySelectorAll(`[data-tab-pane="${group}"]`).forEach(pane => {
-                pane.classList.remove('active');
-                if (pane.id === target) pane.classList.add('active');
-            });
+            const buttons = Array.from(document.querySelectorAll(`[data-tab-group="${group}"]`));
+            activateTab(buttons, target, document);
         });
     });
 });
@@ -185,8 +204,27 @@ document.addEventListener('animationstart', function (e) {
 // ===================================================
 function toggleChatbot() {
     const win = document.getElementById('chatbotWindow');
-    if (win) win.classList.toggle('open');
+    const fab = document.querySelector('.chatbot-fab');
+    if (!win) return;
+    const shouldOpen = arguments.length && typeof arguments[0] === 'boolean'
+        ? arguments[0] : !win.classList.contains('open');
+    win.classList.toggle('open', shouldOpen);
+    win.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+    if (fab) fab.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    if (shouldOpen) {
+        win._previousFocus = document.activeElement;
+        window.setTimeout(() => document.getElementById('chatInput')?.focus(), 0);
+    } else if (win._previousFocus && typeof win._previousFocus.focus === 'function') {
+        win._previousFocus.focus();
+        win._previousFocus = null;
+    }
 }
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.getElementById('chatbotWindow')?.classList.contains('open')) {
+        toggleChatbot(false);
+    }
+});
 
 async function sendChatMessage() {
     const input = document.getElementById('chatInput');
@@ -206,7 +244,10 @@ async function sendChatMessage() {
     const typing = document.createElement('div');
     typing.className = 'chat-message bot';
     typing.id = 'typingIndicator';
-    typing.innerHTML = '<span class="spin-slow d-inline-block me-1">⟳</span> ...';
+    const typingIcon = document.createElement('span');
+    typingIcon.className = 'spin-slow d-inline-block me-1';
+    typingIcon.textContent = '⟳';
+    typing.append(typingIcon, document.createTextNode(' ...'));
     messages.appendChild(typing);
     messages.scrollTop = messages.scrollHeight;
 
@@ -258,7 +299,7 @@ async function sendChatMessage() {
         typing.remove();
         const errMsg = document.createElement('div');
         errMsg.className = 'chat-message bot';
-        errMsg.textContent = 'حدث خطأ. حاول مرة أخرى. / Error occurred.';
+        errMsg.textContent = document.getElementById('chatbotWindow')?.dataset.errorMessage || 'Error occurred.';
         messages.appendChild(errMsg);
     }
 }
@@ -460,6 +501,12 @@ function togglePassword(inputId, btn) {
         input.type = isText ? 'password' : 'text';
         const icon = btn ? btn.querySelector('i') : null;
         if (icon) icon.className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+        if (btn) {
+            const label = isText
+                ? (btn.dataset.showLabel || 'Show password')
+                : (btn.dataset.hideLabel || 'Hide password');
+            btn.setAttribute('aria-label', label);
+        }
     }
 }
 

@@ -24,6 +24,7 @@
     </script>
     <!-- Prevent FOUC -->
     <style>body { opacity: 0; transition: opacity 0.28s ease; }</style>
+    <noscript><style>body { opacity: 1 !important; }</style></noscript>
 
     @if (isRtl)
     {
@@ -87,7 +88,8 @@
 <body>
 
     <!-- Admin Sidebar -->
-    <nav class="admin-sidebar">
+    <a class="skip-link" href="#admin-main-content">@(isRtl ? "تخطي إلى المحتوى الرئيسي" : "Skip to main content")</a>
+    <nav class="admin-sidebar" aria-label="@(isRtl ? "تنقل الإدارة" : "Admin navigation")">
         <div class="brand">
             <h5>🌿 MoodBite</h5>
             <small>Admin Panel</small>
@@ -95,21 +97,21 @@
         @{
             var currentAction = ViewContext.RouteData.Values["controller"]?.ToString();
         }
-        <a asp-area="Admin" asp-controller="AdminDashboard" asp-action="Index" class="admin-nav-item @(currentAction == "AdminDashboard" ? "active" : "")">
+        <a asp-area="Admin" asp-controller="AdminDashboard" asp-action="Index" class="admin-nav-item @(currentAction == "AdminDashboard" ? "active" : "")" aria-current="@(currentAction == "AdminDashboard" ? "page" : null)">
             <i class="bi bi-speedometer2"></i> @(isRtl?"لوحة التحكم":"Dashboard")
         </a>
-        <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" class="admin-nav-item @(currentAction == "AdminUsers" ? "active" : "")">
+        <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" class="admin-nav-item @(currentAction == "AdminUsers" ? "active" : "")" aria-current="@(currentAction == "AdminUsers" ? "page" : null)">
             <i class="bi bi-people-fill"></i> @(isRtl?"المستخدمون":"Users")
         </a>
-        <a asp-area="Admin" asp-controller="AdminClinics" asp-action="Index" class="admin-nav-item @(currentAction == "AdminClinics" ? "active" : "")">
+        <a asp-area="Admin" asp-controller="AdminClinics" asp-action="Index" class="admin-nav-item @(currentAction == "AdminClinics" ? "active" : "")" aria-current="@(currentAction == "AdminClinics" ? "page" : null)">
             <i class="bi bi-hospital"></i> @T.Get("clinic.clinics")
         </a>
-        <a asp-area="Admin" asp-controller="AdminDiets" asp-action="Index" class="admin-nav-item @(currentAction == "AdminDiets" ? "active" : "")">
+        <a asp-area="Admin" asp-controller="AdminDiets" asp-action="Index" class="admin-nav-item @(currentAction == "AdminDiets" ? "active" : "")" aria-current="@(currentAction == "AdminDiets" ? "page" : null)">
             <i class="bi bi-list-check"></i> @(isRtl?"الأنظمة الغذائية":"Diets")
         </a>
-        <a asp-area="Admin" asp-controller="AdminRecipes" asp-action="Index" class="admin-nav-item @(currentAction == "AdminRecipes" ? "active" : "")">
+        <a asp-area="Admin" asp-controller="AdminRecipes" asp-action="Index" class="admin-nav-item @(currentAction == "AdminRecipes" ? "active" : "")" aria-current="@(currentAction == "AdminRecipes" ? "page" : null)">
             <i class="bi bi-journal-check"></i> @(isRtl?"الوصفات":"Recipes")
-        </a>        <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" class="admin-nav-item @(currentAction == "AdminAuditLogs" ? "active" : "")">
+        </a>        <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" class="admin-nav-item @(currentAction == "AdminAuditLogs" ? "active" : "")" aria-current="@(currentAction == "AdminAuditLogs" ? "page" : null)">
             <i class="bi bi-clipboard-data"></i> @(isRtl?"سجل التدقيق":"Audit Logs")
         </a>
         <hr style="border-color:var(--border);margin:12px 20px" />
@@ -124,15 +126,40 @@
     </nav>
 
     <!-- Main Content -->
-    <main class="admin-content">
+    <main class="admin-content" id="admin-main-content" tabindex="-1">
+        <div class="admin-mobile-nav d-md-none mb-3">
+            <button type="button" class="btn-secondary-custom w-100 justify-content-between" data-bs-toggle="collapse" data-bs-target="#adminMobileNav" aria-controls="adminMobileNav" aria-expanded="false">
+                <span><i class="bi bi-list me-2" aria-hidden="true"></i>@(isRtl ? "قائمة الإدارة" : "Admin menu")</span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="collapse mt-2" id="adminMobileNav">
+                <nav class="admin-mobile-links" aria-label="@(isRtl ? "تنقل الإدارة على الهاتف" : "Mobile admin navigation")">
+                    <a asp-area="Admin" asp-controller="AdminDashboard" asp-action="Index" class="admin-nav-item @(currentAction == "AdminDashboard" ? "active" : "")" aria-current="@(currentAction == "AdminDashboard" ? "page" : null)"><i class="bi bi-speedometer2" aria-hidden="true"></i>@(isRtl?"لوحة التحكم":"Dashboard")</a>
+                    <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Index" class="admin-nav-item @(currentAction == "AdminUsers" ? "active" : "")" aria-current="@(currentAction == "AdminUsers" ? "page" : null)"><i class="bi bi-people-fill" aria-hidden="true"></i>@(isRtl?"المستخدمون":"Users")</a>
+                    <a asp-area="Admin" asp-controller="AdminClinics" asp-action="Index" class="admin-nav-item @(currentAction == "AdminClinics" ? "active" : "")" aria-current="@(currentAction == "AdminClinics" ? "page" : null)"><i class="bi bi-hospital" aria-hidden="true"></i>@T.Get("clinic.clinics")</a>
+                    <a asp-area="Admin" asp-controller="AdminDiets" asp-action="Index" class="admin-nav-item @(currentAction == "AdminDiets" ? "active" : "")" aria-current="@(currentAction == "AdminDiets" ? "page" : null)"><i class="bi bi-list-check" aria-hidden="true"></i>@(isRtl?"الأنظمة الغذائية":"Diets")</a>
+                    <a asp-area="Admin" asp-controller="AdminRecipes" asp-action="Index" class="admin-nav-item @(currentAction == "AdminRecipes" ? "active" : "")" aria-current="@(currentAction == "AdminRecipes" ? "page" : null)"><i class="bi bi-journal-check" aria-hidden="true"></i>@(isRtl?"الوصفات":"Recipes")</a>
+                    <a asp-area="Admin" asp-controller="AdminAuditLogs" asp-action="Index" class="admin-nav-item @(currentAction == "AdminAuditLogs" ? "active" : "")" aria-current="@(currentAction == "AdminAuditLogs" ? "page" : null)"><i class="bi bi-clipboard-data" aria-hidden="true"></i>@(isRtl?"سجل التدقيق":"Audit Logs")</a>
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="admin-nav-item"><i class="bi bi-house" aria-hidden="true"></i>@(isRtl?"الموقع الرئيسي":"Main Site")</a>
+                </nav>
+            </div>
+        </div>
         <div class="admin-topbar">
             <h6 style="font-weight:700;margin:0">@ViewData["Title"]</h6>
             <div class="d-flex align-items-center gap-3">
+                <form asp-area="" asp-controller="Account" asp-action="SetLanguage" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="lang" value="@(isRtl ? "en" : "ar")" />
+                    <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                    <button type="submit" class="lang-toggle-btn" aria-label="@(isRtl ? "التبديل إلى الإنجليزية" : "Switch to Arabic")">@(isRtl ? "EN" : "عر")</button>
+                </form>
                 <button id="themeToggle"
                         class="theme-toggle-btn"
                         type="button"
-                        aria-label="Toggle theme"
-                        title="تبديل المظهر / Toggle Theme">
+                        aria-label="@(isRtl ? "تبديل المظهر" : "Toggle theme")"
+                        title="@(isRtl ? "تبديل المظهر" : "Toggle theme")"
+                        data-theme-label-light="@(isRtl ? "التبديل إلى الوضع الفاتح" : "Switch to light theme")"
+                        data-theme-label-dark="@(isRtl ? "التبديل إلى الوضع الداكن" : "Switch to dark theme")">
                     <i data-lucide="sun"  class="theme-icon-light" id="iconSun"></i>
                     <i data-lucide="moon" class="theme-icon-dark"  id="iconMoon"></i>
                 </button>
@@ -145,14 +172,14 @@
         {
             <div class="alert alert-success alert-dismissible fade show mb-4">
                 <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isRtl ? "إغلاق التنبيه" : "Close alert")"></button>
             </div>
         }
         @if (TempData["Error"] != null)
         {
             <div class="alert alert-danger alert-dismissible fade show mb-4">
                 <i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isRtl ? "إغلاق التنبيه" : "Close alert")"></button>
             </div>
         }
 

@@ -32,6 +32,7 @@
         })();
     </script>
     <style>body { opacity: 0; transition: opacity 0.28s ease; }</style>
+    <noscript><style>body { opacity: 1 !important; }</style></noscript>
     @if (isRtl)
     {
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" />
@@ -136,8 +137,9 @@
     </style>
 </head>
 <body>
+    <a class="skip-link" href="#clinic-main-content">@(isRtl ? "تخطي إلى المحتوى الرئيسي" : "Skip to main content")</a>
     <div class="clinic-shell">
-        <aside class="clinic-sidebar">
+        <aside class="clinic-sidebar" aria-label="@(isRtl ? "تنقل العيادة" : "Clinic navigation")">
             <div class="clinic-brand">
                 <div class="d-flex align-items-center gap-3">
                     <div class="clinic-brand-mark"><i data-lucide="stethoscope"></i></div>
@@ -153,7 +155,7 @@
                     var active = currentController == item.Controller;
                     if (item.Enabled)
                     {
-                        <a href="@item.Url" class="clinic-nav-item @(active ? "active" : "")">
+                        <a href="@item.Url" class="clinic-nav-item @(active ? "active" : "")" aria-current="@(active ? "page" : null)">
                             <i data-lucide="@item.Icon"></i>
                             <span>@item.Label</span>
                         </a>
@@ -180,20 +182,33 @@
             </form>
         </aside>
 
-        <main class="clinic-content">
-            <div class="clinic-mobile-nav">
+        <main class="clinic-content" id="clinic-main-content" tabindex="-1">
+            <div class="clinic-mobile-nav" aria-label="@(isRtl ? "تنقل العيادة على الهاتف" : "Mobile clinic navigation")">
                 <div class="d-flex flex-wrap gap-2">
                     @foreach (var item in navItems)
                     {
                         if (item.Enabled)
                         {
-                            <a href="@item.Url" class="badge-custom @(currentController == item.Controller ? "badge-primary" : "badge-neutral")">@item.Label</a>
+                            <a href="@item.Url" class="badge-custom @(currentController == item.Controller ? "badge-primary" : "badge-neutral")" aria-current="@(currentController == item.Controller ? "page" : null)">@item.Label</a>
                         }
                         else
                         {
                             <span class="badge-custom badge-neutral" style="opacity:.55">@item.Label</span>
                         }
                     }
+                </div>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                    <form asp-area="" asp-controller="Account" asp-action="SetLanguage" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="lang" value="@(isRtl ? "en" : "ar")" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button type="submit" class="lang-toggle-btn" aria-label="@(isRtl ? "التبديل إلى الإنجليزية" : "Switch to Arabic")">@(isRtl ? "EN" : "عر")</button>
+                    </form>
+                    <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="btn-secondary-custom btn-sm-custom">@T.Get("clinic.backToPortal")</a>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-danger-custom btn-sm-custom">@T.Get("nav.logout")</button>
+                    </form>
                 </div>
             </div>
             <div class="clinic-topbar">
@@ -202,11 +217,19 @@
                     <h1 style="font-size:1.15rem;font-weight:900;margin:2px 0 0;color:var(--text-primary)">@ViewData["Title"]</h1>
                 </div>
                 <div class="d-flex align-items-center gap-3">
+                    <form asp-area="" asp-controller="Account" asp-action="SetLanguage" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="lang" value="@(isRtl ? "en" : "ar")" />
+                        <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
+                        <button type="submit" class="lang-toggle-btn" aria-label="@(isRtl ? "التبديل إلى الإنجليزية" : "Switch to Arabic")">@(isRtl ? "EN" : "عر")</button>
+                    </form>
                     <button id="themeToggle"
                             class="theme-toggle-btn"
                             type="button"
-                            aria-label="Toggle theme"
-                            title="Toggle Theme">
+                            aria-label="@(isRtl ? "تبديل المظهر" : "Toggle theme")"
+                            title="@(isRtl ? "تبديل المظهر" : "Toggle theme")"
+                            data-theme-label-light="@(isRtl ? "التبديل إلى الوضع الفاتح" : "Switch to light theme")"
+                            data-theme-label-dark="@(isRtl ? "التبديل إلى الوضع الداكن" : "Switch to dark theme")">
                         <i data-lucide="sun" class="theme-icon-light" id="iconSun"></i>
                         <i data-lucide="moon" class="theme-icon-dark" id="iconMoon"></i>
                     </button>

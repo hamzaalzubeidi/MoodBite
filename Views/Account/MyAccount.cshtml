@@ -20,14 +20,14 @@
     {
         <div class="alert alert-success alert-dismissible fade show mb-4">
             <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isRtl ? "إغلاق التنبيه" : "Close alert")"></button>
         </div>
     }
     @if (TempData["Error"] != null)
     {
         <div class="alert alert-danger alert-dismissible fade show mb-4">
             <i class="bi bi-exclamation-triangle me-2"></i>@TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isRtl ? "إغلاق التنبيه" : "Close alert")"></button>
         </div>
     }
 
@@ -59,7 +59,7 @@
             <div class="avatar-section">
                 @if (!string.IsNullOrEmpty(user?.ProfilePicture))
                 {
-                    <img src="~/uploads/@user.ProfilePicture" class="account-avatar" alt="avatar" />
+                    <img src="~/uploads/@user.ProfilePicture" class="account-avatar" alt="@(isRtl ? "صورة الملف الشخصي" : "Profile picture")" />
                 }
                 else
                 {
@@ -84,12 +84,12 @@
             <form method="post" asp-area="" asp-controller="Account" asp-action="UpdateName">
                 @Html.AntiForgeryToken()
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">@T.Get("account.fullName")</label>
-                    <input type="text" name="fullName" class="form-control" value="@user?.FullName" required />
+                    <label class="form-label fw-semibold" for="accountFullName">@T.Get("account.fullName")</label>
+                    <input type="text" name="fullName" id="accountFullName" class="form-control" value="@user?.FullName" required />
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">@T.Get("account.email")</label>
-                    <input type="email" class="form-control" value="@user?.Email" disabled />
+                    <label class="form-label fw-semibold" for="accountEmail">@T.Get("account.email")</label>
+                    <input type="email" id="accountEmail" class="form-control" value="@user?.Email" disabled />
                     <small class="form-hint">@T.Get("account.emailHint")</small>
                 </div>
                 <button type="submit" class="btn-primary-custom w-100">
@@ -104,12 +104,12 @@
             <form method="post" asp-area="" asp-controller="Account" asp-action="ChangePassword">
                 @Html.AntiForgeryToken()
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">@T.Get("account.currentPassword")</label>
-                    <input type="password" name="currentPassword" class="form-control" required autocomplete="current-password" />
+                    <label class="form-label fw-semibold" for="currentPassword">@T.Get("account.currentPassword")</label>
+                    <input type="password" name="currentPassword" id="currentPassword" class="form-control" required autocomplete="current-password" />
                 </div>
                 <div class="mb-3">
-                    <label class="form-label fw-semibold">@T.Get("account.newPassword")</label>
-                    <input type="password" name="newPassword" class="form-control" minlength="6" required autocomplete="new-password" />
+                    <label class="form-label fw-semibold" for="newPassword">@T.Get("account.newPassword")</label>
+                    <input type="password" name="newPassword" id="newPassword" class="form-control" minlength="6" required autocomplete="new-password" />
                 </div>
                 <button type="submit" class="btn-primary-custom w-100">
                     <i class="bi bi-key me-1"></i>@T.Get("account.updatePassword")

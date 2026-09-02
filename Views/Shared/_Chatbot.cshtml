@@ -6,33 +6,34 @@
 @Html.AntiForgeryToken()
 
 <!-- Chatbot Window -->
-<div id="chatbotWindow" class="chatbot-window">
+<div id="chatbotWindow" class="chatbot-window" role="dialog" aria-modal="false" aria-labelledby="chatbotTitle" aria-hidden="true" tabindex="-1">
     <div class="chatbot-header">
         <div class="d-flex align-items-center gap-2">
             <div style="width:36px;height:36px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;">🤖</div>
             <div>
-                <div style="font-weight:700;font-size:.95rem">@T.Get("chatbot.title")</div>
-                <div style="font-size:.7rem;opacity:.8">@(isRtl ? "متصل الآن" : "Online now")</div>
+            <div id="chatbotTitle" style="font-weight:700;font-size:.95rem">@T.Get("chatbot.title")</div>
+                <div style="font-size:.7rem;opacity:.8" role="status">@(isRtl ? "متصل الآن" : "Online now")</div>
             </div>
         </div>
-        <button onclick="toggleChatbot()" style="background:none;border:none;color:white;font-size:1.2rem;cursor:pointer;opacity:.8">✕</button>
+        <button type="button" onclick="toggleChatbot(false)" aria-label="@(isRtl ? "إغلاق المساعد" : "Close assistant")" style="background:none;border:none;color:white;font-size:1.2rem;cursor:pointer;opacity:.8">✕</button>
     </div>
 
-    <div class="chatbot-messages" id="chatMessages">
+    <div class="chatbot-messages" id="chatMessages" aria-live="polite" aria-atomic="false">
         <div class="chat-message bot">
             @T.Get("chatbot.welcome")
         </div>
     </div>
 
     <div class="chatbot-input-area">
-        <input type="text" id="chatInput" class="chatbot-input" placeholder="@T.Get("chatbot.placeholder")" />
-        <button onclick="sendChatMessage()" class="btn-primary-custom btn-sm-custom" style="padding:8px 14px !important;border-radius:10px !important;">
-            <i class="bi bi-send@(isRtl ? "-fill" : "")"></i>
+        <label class="visually-hidden" for="chatInput">@T.Get("chatbot.placeholder")</label>
+        <input type="text" id="chatInput" class="chatbot-input" placeholder="@T.Get("chatbot.placeholder")" autocomplete="off" />
+        <button type="button" onclick="sendChatMessage()" class="btn-primary-custom btn-sm-custom" aria-label="@(isRtl ? "إرسال الرسالة" : "Send message")" style="padding:8px 14px !important;border-radius:10px !important;">
+            <i class="bi bi-send@(isRtl ? "-fill" : "")" aria-hidden="true"></i>
         </button>
     </div>
 </div>
 
 <!-- Chatbot FAB -->
-<button class="chatbot-fab" onclick="toggleChatbot()" title="@T.Get("chatbot.title")">
-    <span id="chatFabIcon">🤖</span>
+<button class="chatbot-fab" type="button" onclick="toggleChatbot()" title="@T.Get("chatbot.title")" aria-label="@T.Get("chatbot.title")" aria-controls="chatbotWindow" aria-expanded="false">
+    <span id="chatFabIcon" aria-hidden="true">🤖</span>
 </button>

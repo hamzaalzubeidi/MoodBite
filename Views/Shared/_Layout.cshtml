@@ -42,6 +42,7 @@
     </script>
     <!-- Body hidden until ThemeManager.init() reveals it — prevents FOUC -->
     <style>body { opacity: 0; transition: opacity 0.28s ease; }</style>
+    <noscript><style>body { opacity: 1 !important; }</style></noscript>
 
     <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — MoodBite" : "MoodBite")</title>
     <meta name="description" content="@(isRtl ? "موودبايت — تطبيق التغذية الذكي باللغة العربية" : "MoodBite — AI-powered nutrition app")" />
@@ -63,10 +64,11 @@
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body dir="@dir">
+<a class="skip-link" href="#main-content">@(isRtl ? "تخطي إلى المحتوى الرئيسي" : "Skip to main content")</a>
 <div class="main-wrapper">
 
     <!-- NAVBAR -->
-    <nav class="navbar-moodbite" id="mainNavbar">
+    <nav class="navbar-moodbite" id="mainNavbar" aria-label="@(isRtl ? "التنقل الرئيسي" : "Main navigation")">
         <div class="container-xl d-flex align-items-center justify-content-between h-100">
 
             <!-- Logo -->
@@ -79,20 +81,20 @@
             @if (User.Identity?.IsAuthenticated == true)
             {
             <div class="d-none d-xl-flex align-items-center gap-1">
-                <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")">
+                <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "page" : null)">
                     <i class="bi bi-speedometer2 me-1"></i>@T.Get("nav.dashboard")
                 </a>
-                <a asp-area="" asp-controller="MealPlan" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "MealPlan" ? "active" : "")">
+                <a asp-area="" asp-controller="MealPlan" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "MealPlan" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "MealPlan" ? "page" : null)">
                     <i class="bi bi-calendar2-week me-1"></i>@T.Get("nav.mealPlan")
                 </a>
-                <a asp-area="" asp-controller="Diets" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "Diets" ? "active" : "")">
+                <a asp-area="" asp-controller="Diets" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "Diets" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Diets" ? "page" : null)">
                     <i class="bi bi-leaf me-1"></i>@T.Get("nav.diets")
                 </a>
-                <a asp-area="" asp-controller="Report" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "active" : "")">
+                <a asp-area="" asp-controller="Report" asp-action="Index" class="nav-link-custom @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "active" : null)" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "page" : null)">
                     <i class="bi bi-bar-chart-line me-1"></i>@T.Get("nav.report")
                 </a>
                 <div class="dropdown">
-                    <button class="nav-link-custom border-0 bg-transparent dropdown-toggle" data-bs-toggle="dropdown">
+                    <button type="button" class="nav-link-custom border-0 bg-transparent dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
                         @T.Get("common.more")
                     </button>
                     <ul class="dropdown-menu">
@@ -121,7 +123,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="lang" value="@(isRtl ? "en" : "ar")" />
                     <input type="hidden" name="returnUrl" value="@Context.Request.Path" />
-                    <button type="submit" class="lang-toggle-btn">
+                    <button type="submit" class="lang-toggle-btn" aria-label="@(isRtl ? "التبديل إلى الإنجليزية" : "Switch to Arabic")">
                         @(isRtl ? "EN" : "عر")
                     </button>
                 </form>
@@ -130,8 +132,10 @@
                 <button id="themeToggle"
                         class="theme-toggle-btn"
                         type="button"
-                        aria-label="Toggle theme"
-                        title="تبديل المظهر / Toggle Theme">
+                        aria-label="@(isRtl ? "تبديل المظهر" : "Toggle theme")"
+                        title="@(isRtl ? "تبديل المظهر" : "Toggle theme")"
+                        data-theme-label-light="@(isRtl ? "التبديل إلى الوضع الفاتح" : "Switch to light theme")"
+                        data-theme-label-dark="@(isRtl ? "التبديل إلى الوضع الداكن" : "Switch to dark theme")">
                     <i data-lucide="sun"  class="theme-icon-light" id="iconSun"></i>
                     <i data-lucide="moon" class="theme-icon-dark"  id="iconMoon"></i>
                 </button>
@@ -139,8 +143,8 @@
                 @if (User.Identity?.IsAuthenticated == true)
                 {
                 <!-- Notifications Bell -->
-                <a asp-area="" asp-controller="Notifications" asp-action="Index" class="notification-bell">
-                    <i class="bi bi-bell"></i>
+                <a asp-area="" asp-controller="Notifications" asp-action="Index" class="notification-bell" aria-label="@(isRtl ? "الإشعارات" : "Notifications")">
+                    <i class="bi bi-bell" aria-hidden="true"></i>
                     @if (unreadCount > 0)
                     {
                     <span class="notification-badge">@(unreadCount > 9 ? "9+" : unreadCount.ToString())</span>
@@ -149,10 +153,10 @@
 
                 <!-- User Dropdown -->
                 <div class="dropdown">
-                    <button class="d-flex align-items-center gap-2 bg-transparent border-0 cursor-pointer" data-bs-toggle="dropdown">
+                    <button type="button" class="d-flex align-items-center gap-2 bg-transparent border-0 cursor-pointer" data-bs-toggle="dropdown" aria-label="@(isRtl ? "قائمة الحساب" : "Account menu")" aria-expanded="false">
                         @if (!string.IsNullOrEmpty(user?.ProfilePicture))
                         {
-                            <img src="~/uploads/@user.ProfilePicture" class="user-avatar" alt="avatar" />
+                            <img src="~/uploads/@user.ProfilePicture" class="user-avatar" alt="@(isRtl ? "صورة الملف الشخصي" : "Profile picture")" />
                         }
                         else
                         {
@@ -188,8 +192,8 @@
                 </div>
 
                 <!-- Mobile menu toggle -->
-                <button class="d-xl-none btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNav">
-                    <i class="bi bi-list"></i>
+                <button class="d-xl-none btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#mobileNav" aria-controls="mobileNav" aria-expanded="false" aria-label="@(isRtl ? "فتح قائمة التنقل" : "Open navigation menu")">
+                    <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
                 }
                 else
@@ -206,10 +210,10 @@
         <div class="collapse" id="mobileNav">
             <div class="container-xl py-3 d-xl-none border-top">
                 <div class="row g-2">
-                    <div class="col-6"><a asp-area="" asp-controller="Dashboard" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.dashboard")</a></div>
-                    <div class="col-6"><a asp-area="" asp-controller="MealPlan" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.mealPlan")</a></div>
-                    <div class="col-6"><a asp-area="" asp-controller="Diets" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.diets")</a></div>
-                    <div class="col-6"><a asp-area="" asp-controller="Report" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.report")</a></div>
+                    <div class="col-6"><a asp-area="" asp-controller="Dashboard" asp-action="Index" class="d-block nav-link-custom text-center py-2 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Dashboard" ? "page" : null)">@T.Get("nav.dashboard")</a></div>
+                    <div class="col-6"><a asp-area="" asp-controller="MealPlan" asp-action="Index" class="d-block nav-link-custom text-center py-2 @(ViewContext.RouteData.Values["controller"]?.ToString() == "MealPlan" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "MealPlan" ? "page" : null)">@T.Get("nav.mealPlan")</a></div>
+                    <div class="col-6"><a asp-area="" asp-controller="Diets" asp-action="Index" class="d-block nav-link-custom text-center py-2 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Diets" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Diets" ? "page" : null)">@T.Get("nav.diets")</a></div>
+                    <div class="col-6"><a asp-area="" asp-controller="Report" asp-action="Index" class="d-block nav-link-custom text-center py-2 @(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "active" : "")" aria-current="@(ViewContext.RouteData.Values["controller"]?.ToString() == "Report" ? "page" : null)">@T.Get("nav.report")</a></div>
                     <div class="col-6"><a asp-area="" asp-controller="Workout" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.workout")</a></div>
                     <div class="col-6"><a asp-area="" asp-controller="Challenge" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.challenge")</a></div>
                     <div class="col-6"><a asp-area="" asp-controller="Community" asp-action="Index" class="d-block nav-link-custom text-center py-2">@T.Get("nav.community")</a></div>
@@ -227,9 +231,9 @@
     </nav>
 
     <!-- CONTENT -->
-    <div class="content-wrapper">
+    <main class="content-wrapper" id="main-content" tabindex="-1">
         @RenderBody()
-    </div>
+    </main>
 
     <!-- FOOTER -->
     <footer class="footer-moodbite">
@@ -355,6 +359,8 @@ function fireConfetti() {
 function showAchievementToast(emoji, name, pts) {
     var isRtl = document.documentElement.dir === 'rtl';
     var toast = document.createElement('div');
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
     toast.style.cssText = [
         'position:fixed;bottom:24px;' + (isRtl ? 'right' : 'left') + ':24px;z-index:10000',
         'background:linear-gradient(135deg,#059669,#0d9488)',
@@ -363,13 +369,21 @@ function showAchievementToast(emoji, name, pts) {
         'box-shadow:0 8px 32px rgba(5,150,105,.4)',
         'animation:slideUp .4s ease;max-width:320px;min-width:240px'
     ].join(';');
-    toast.innerHTML =
-        '<div style="font-size:2rem;line-height:1">' + emoji + '</div>' +
-        '<div>' +
-          '<div style="font-weight:800;font-size:.95rem">' + (isRtl ? 'إنجاز جديد! 🎉' : 'Achievement Unlocked! 🎉') + '</div>' +
-          '<div style="font-size:.85rem;opacity:.9">' + name + '</div>' +
-          '<div style="font-size:.75rem;opacity:.75;margin-top:2px">+' + pts + ' ' + (isRtl ? 'نقطة' : 'pts') + '</div>' +
-        '</div>';
+    var emojiEl = document.createElement('div');
+    emojiEl.style.cssText = 'font-size:2rem;line-height:1';
+    emojiEl.textContent = emoji || '🏅';
+    var content = document.createElement('div');
+    var title = document.createElement('div');
+    title.style.cssText = 'font-weight:800;font-size:.95rem';
+    title.textContent = isRtl ? 'إنجاز جديد! 🎉' : 'Achievement Unlocked! 🎉';
+    var nameEl = document.createElement('div');
+    nameEl.style.cssText = 'font-size:.85rem;opacity:.9';
+    nameEl.textContent = name || '';
+    var points = document.createElement('div');
+    points.style.cssText = 'font-size:.75rem;opacity:.75;margin-top:2px';
+    points.textContent = '+' + (pts ?? 0) + ' ' + (isRtl ? 'نقطة' : 'pts');
+    content.append(title, nameEl, points);
+    toast.append(emojiEl, content);
     document.body.appendChild(toast);
     setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity .4s'; setTimeout(() => toast.remove(), 400); }, 4500);
 }
