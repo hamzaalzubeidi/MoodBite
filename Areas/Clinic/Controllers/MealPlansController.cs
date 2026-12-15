@@ -476,11 +476,10 @@ namespace MoodBite.Areas.Clinic.Controllers
             }
 
             var isAdmin = await _clinicAccess.IsPlatformAdminAsync(currentUserId, cancellationToken);
-            var isMember = await _clinicAccess.IsClinicMemberAsync(
-                currentUserId,
-                resolvedClinicId.Value,
-                cancellationToken: cancellationToken);
-            if (!isAdmin && !isMember)
+            if (!isAdmin && !await _clinicAccess.IsClinicMemberAsync(
+                    currentUserId,
+                    resolvedClinicId.Value,
+                    cancellationToken: cancellationToken))
             {
                 return null;
             }
@@ -489,7 +488,7 @@ namespace MoodBite.Areas.Clinic.Controllers
                 patientId,
                 resolvedClinicId.Value,
                 activeOnly: false,
-                requireConsent: false,
+                requireConsent: !isAdmin,
                 cancellationToken: cancellationToken);
             if (!patientBelongs)
             {

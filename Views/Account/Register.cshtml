@@ -23,11 +23,12 @@
                     {
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             <i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isRtl ? "إغلاق التنبيه" : "Close alert")"></button>
                         </div>
                     }
 
                     <form asp-area="" asp-controller="Account" asp-action="Register" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
                         <div class="mb-3">
                             <label asp-for="FullName" class="form-label">@T.Get("auth.fullName")</label>
                             <div class="input-group">
@@ -49,7 +50,7 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                 <input asp-for="Password" class="form-control" placeholder="@(isRtl ? "كلمة المرور (8+ أحرف)" : "Password (8+ chars)")" autocomplete="new-password" id="passwordInput" />
-                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('passwordInput', this)">
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('passwordInput', this)" aria-label="@(isRtl ? "إظهار كلمة المرور" : "Show password")" data-show-label="@(isRtl ? "إظهار كلمة المرور" : "Show password")" data-hide-label="@(isRtl ? "إخفاء كلمة المرور" : "Hide password")">
                                     <i class="bi bi-eye"></i>
                                 </button>
                             </div>
@@ -60,7 +61,7 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
                                 <input asp-for="ConfirmPassword" class="form-control" placeholder="@(isRtl ? "تأكيد كلمة المرور" : "Confirm password")" autocomplete="new-password" id="confirmPasswordInput" />
-                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('confirmPasswordInput', this)">
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('confirmPasswordInput', this)" aria-label="@(isRtl ? "إظهار كلمة المرور" : "Show password")" data-show-label="@(isRtl ? "إظهار كلمة المرور" : "Show password")" data-hide-label="@(isRtl ? "إخفاء كلمة المرور" : "Hide password")">
                                     <i class="bi bi-eye"></i>
                                 </button>
                             </div>

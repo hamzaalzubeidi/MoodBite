@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using MoodBite.Data;
 using MoodBite.Models;
 using MoodBite.Services;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -155,7 +156,7 @@ namespace MoodBite.Controllers
             try
             {
                 _logger.LogInformation("HandleFoodRemoval: calling Gemini to edit a meal plan item.");
-                updatedJson = CleanJson(await _geminiService.EditMealPlanAsync(mealPlan.PlanJson, instruction, lang));
+                updatedJson = AiJsonText.Clean(await _geminiService.EditMealPlanAsync(mealPlan.PlanJson, instruction, lang));
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("الانتظار"))
             {
@@ -195,7 +196,7 @@ namespace MoodBite.Controllers
                     $" تحذير مهم: يجب أن لا يظهر {foodName} في أي مكان في الخطة - لا في nameAr ولا في nameEn ولا في أي حقل آخر.";
                 try
                 {
-                    var retried = CleanJson(await _geminiService.EditMealPlanAsync(mealPlan.PlanJson, stricter, lang, skipRateLimit: true));
+                    var retried = AiJsonText.Clean(await _geminiService.EditMealPlanAsync(mealPlan.PlanJson, stricter, lang, skipRateLimit: true));
                     if (!string.IsNullOrWhiteSpace(retried))
                     {
                         try
@@ -249,19 +250,12 @@ namespace MoodBite.Controllers
             _db.MealPlans.Update(original);
             await _db.SaveChangesAsync();
         }
-
-        private static string CleanJson(string json)
-        {
-            json = json.Trim();
-            if (json.StartsWith("```json")) json = json[7..];
-            else if (json.StartsWith("```")) json = json[3..];
-            if (json.EndsWith("```")) json = json[..^3];
-            return json.Trim();
-        }
     }
 
     public class ChatRequest
     {
+        [Required]
+        [MaxLength(4000)]
         public string Message { get; set; } = string.Empty;
     }
 }

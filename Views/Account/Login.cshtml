@@ -23,11 +23,12 @@
                     {
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             <i class="bi bi-exclamation-circle me-2"></i>@TempData["Error"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@(isRtl ? "إغلاق التنبيه" : "Close alert")"></button>
                         </div>
                     }
 
                     <form asp-area="" asp-controller="Account" asp-action="Login" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
                         <input asp-for="ReturnUrl" type="hidden" />
                         <div class="mb-3">
                             <label asp-for="Email" class="form-label">@T.Get("auth.email")</label>
@@ -42,7 +43,7 @@
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-lock"></i></span>
                                 <input asp-for="Password" class="form-control" placeholder="@(isRtl ? "كلمة المرور" : "Password")" autocomplete="current-password" id="passwordInput" />
-                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('passwordInput', this)">
+                                <button class="btn btn-outline-secondary" type="button" onclick="togglePassword('passwordInput', this)" aria-label="@(isRtl ? "إظهار كلمة المرور" : "Show password")" data-show-label="@(isRtl ? "إظهار كلمة المرور" : "Show password")" data-hide-label="@(isRtl ? "إخفاء كلمة المرور" : "Hide password")">
                                     <i class="bi bi-eye"></i>
                                 </button>
                             </div>

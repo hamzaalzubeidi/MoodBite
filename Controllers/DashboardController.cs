@@ -150,11 +150,11 @@ namespace MoodBite.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Unauthorized();
 
-            if (!IsInRange(caloriesConsumed, 0, 20000) ||
-                !IsInRange(caloriesBurned, 0, 10000) ||
-                !IsInRange(protein, 0, 2000) ||
-                !IsInRange(carbs, 0, 3000) ||
-                !IsInRange(fats, 0, 2000))
+            if (!NumericValidation.IsInRange(caloriesConsumed, 0, 20000) ||
+                !NumericValidation.IsInRange(caloriesBurned, 0, 10000) ||
+                !NumericValidation.IsInRange(protein, 0, 2000) ||
+                !NumericValidation.IsInRange(carbs, 0, 3000) ||
+                !NumericValidation.IsInRange(fats, 0, 2000))
             {
                 TempData["Error"] = _t.Get("common.error");
                 return RedirectToAction("Index");
@@ -204,7 +204,7 @@ namespace MoodBite.Controllers
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Unauthorized();
 
-            if (!IsInRange(weight, 20, 500))
+            if (!NumericValidation.IsInRange(weight, 20, 500))
             {
                 TempData["Error"] = _t.Get("weight.invalidWeight");
                 return RedirectToAction("Index");

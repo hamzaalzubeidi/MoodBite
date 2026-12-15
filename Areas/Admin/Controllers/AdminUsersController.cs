@@ -44,6 +44,10 @@ namespace MoodBite.Areas.Admin.Controllers
             {
                 user.IsActive = !user.IsActive;
                 await _userManager.UpdateAsync(user);
+                // Revoke existing cookies immediately when an account's active
+                // state changes; otherwise a deactivated user can keep a valid
+                // session until the normal cookie lifetime expires.
+                await _userManager.UpdateSecurityStampAsync(user);
                 await _audit.LogAsync(
                     user.IsActive ? "admin.users.activated" : "admin.users.deactivated",
                     "ApplicationUser",

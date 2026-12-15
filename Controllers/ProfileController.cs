@@ -15,12 +15,18 @@ namespace MoodBite.Controllers
         private readonly ApplicationDbContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly TranslationService _t;
+        private readonly ImageUploadService _imageUploadService;
 
-        public ProfileController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, TranslationService t)
+        public ProfileController(
+            ApplicationDbContext db,
+            UserManager<ApplicationUser> userManager,
+            TranslationService t,
+            ImageUploadService imageUploadService)
         {
             _db = db;
             _userManager = userManager;
             _t = t;
+            _imageUploadService = imageUploadService;
         }
 
         public async Task<IActionResult> Index()
@@ -42,6 +48,15 @@ namespace MoodBite.Controllers
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null) return Unauthorized();
+
+            if (age is < 1 or > 120 ||
+                !NumericValidation.IsInRange(height, 80, 250) ||
+                !NumericValidation.IsInRange(weight, 20, 500) ||
+                waterGoal is < 1 or > 30)
+            {
+                TempData["Error"] = _t.Get("common.error");
+                return RedirectToAction("Index");
+            }
 
             var dietSlug = RecommendDiet(goal, healthConditions ?? [], allergens ?? []);
             var calorieTarget = CalculateCalorieTarget(age, gender, height, weight, goal, activityLevel);
@@ -105,26 +120,22 @@ namespace MoodBite.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UploadPicture(IFormFile picture)
+        [RequestSizeLimit(10 * 1024 * 1024)]
+        public async Task<IActionResult> UploadPicture(IFormFile? picture)
         {
             var user = await _userManager.GetUserAsync(User);
             if (user == null || picture == null || picture.Length == 0)
                 return RedirectToAction("Index");
 
-            var ext = Path.GetExtension(picture.FileName).ToLower();
-            if (!new[] { ".jpg", ".jpeg", ".png", ".gif", ".webp" }.Contains(ext))
+            var upload = await _imageUploadService.ReadAsJpegAsync(picture, 8 * 1024 * 1024);
+            if (!upload.Success)
             {
                 TempData["Error"] = _t.Get("profile.unsupportedFile");
                 return RedirectToAction("Index");
             }
 
-            var fileName = $"{user.Id}_{DateTime.UtcNow.Ticks}{ext}";
-            var uploadsPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads");
-            Directory.CreateDirectory(uploadsPath);
-            var filePath = Path.Combine(uploadsPath, fileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-                await picture.CopyToAsync(stream);
+            var fileName = $"{user.Id}_{DateTime.UtcNow.Ticks}_{Guid.NewGuid():N}.jpg";
+            await _imageUploadService.SaveJpegAsync(upload.JpegBytes!, "uploads", fileName);
 
             user.ProfilePicture = fileName;
             await _userManager.UpdateAsync(user);

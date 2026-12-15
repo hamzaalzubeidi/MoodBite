@@ -142,10 +142,10 @@ namespace MoodBite.Controllers
             if (string.IsNullOrWhiteSpace(titleAr) ||
                 string.IsNullOrWhiteSpace(titleEn) ||
                 !AllowedDietTypes.Contains(dietType) ||
-                !IsInRange(calories, 0, 5000) ||
-                !IsInRange(protein, 0, 500) ||
-                !IsInRange(carbs, 0, 1000) ||
-                !IsInRange(fats, 0, 500) ||
+                !NumericValidation.IsInRange(calories, 0, 5000) ||
+                !NumericValidation.IsInRange(protein, 0, 500) ||
+                !NumericValidation.IsInRange(carbs, 0, 1000) ||
+                !NumericValidation.IsInRange(fats, 0, 500) ||
                 prepTime < 1 || prepTime > 300 ||
                 !HasRecipeItems(ingredientsJson, "name", "nameAr") ||
                 !HasRecipeItems(stepsJson, "en", "ar"))

@@ -31,7 +31,7 @@ The app uses SQL Server LocalDB by default (`MoodBiteDb`). The database is seede
 
 `appsettings.json` holds the Gemini API key under `Gemini:ApiKey` and the SQL Server connection string under `ConnectionStrings:DefaultConnection`. Never read the AI key as an env var — `GeminiService` pulls it via `config["Gemini:ApiKey"]`.
 
-Default admin credentials (seeded): `admin@moodbite.com` / `Admin@123456`
+Demo accounts (including the admin `admin@moodbite.com`) are seeded only when BOTH `ASPNETCORE_ENVIRONMENT=Development` AND `MOODBITE_SEED_DEMO_DATA=true`. All demo accounts use the local-demo password `Demo@123456` (see `SETUP.md`). No admin is ever seeded in Production.
 
 ---
 
@@ -77,7 +77,7 @@ Diet and recipe content is stored bilingually in model properties (`NameAr`/`Nam
 
 ### Database seeding
 
-`Data/DbSeeder.cs` runs at startup. It seeds: roles (`Admin`, `User`), the admin user, 8 diets, 6 challenges, 6 community recipes, and 40+ real restaurants across Jordan/Saudi Arabia/UAE/Egypt/Kuwait. Restaurants are re-seeded if the table has fewer than 40 rows.
+`Data/DbSeeder.cs` runs at startup. It always seeds: roles (`Admin`, `User`, `ClinicOwner`, `Dietitian`, `ClinicStaff`), 8 diets, 6 challenges, and 40+ real restaurants across Jordan/Saudi Arabia/UAE/Egypt/Kuwait. Restaurants are re-seeded if the table has fewer than 40 rows. Demo accounts, the 6 community recipes (authored by the demo admin), and demo clinic data are seeded only when Development mode AND `MOODBITE_SEED_DEMO_DATA=true`.
 
 ---
 

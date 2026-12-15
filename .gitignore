@@ -80,3 +80,6 @@ Thumbs.db
 # Logs
 logs/
 *.log
+
+# graphify knowledge graph output (regenerate with /graphify)
+graphify-out/
