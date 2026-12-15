@@ -23,7 +23,7 @@ dotnet ef migrations add <MigrationName>
 dotnet ef migrations remove
 ```
 
-The app uses SQL Server LocalDB by default (`MoodBiteDb`). The database is seeded on first run via `Data/DbSeeder.cs`.
+The app uses SQL Server LocalDB by default (`MoodBiteDb`). On every startup `Data/DbSeeder.cs` applies pending EF Core migrations (`MigrateAsync`) and then seeds reference data; if migration or seeding fails, startup stops. Any change to a model or `ApplicationDbContext` therefore needs a migration (`dotnet ef migrations add <Name>`) — `EnsureCreated()` is only used for the in-memory test database.
 
 The real application is the root `MoodBite.csproj`. The nested `MoodBite\` folder is an excluded copy and must not be edited for application changes.
 
