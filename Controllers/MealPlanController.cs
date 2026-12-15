@@ -125,8 +125,8 @@ namespace MoodBite.Controllers
             {
                 var dietSlug = profile.DietSlug ?? "mediterranean";
                 var planJson = await _geminiService.GenerateMealPlanAsync(profile, dietSlug, _t.CurrentLang);
-                planJson = CleanJson(planJson);
-                if (!IsValidPlanJson(planJson))
+                planJson = AiJsonText.Clean(planJson);
+                if (!AiJsonText.IsValidMealPlan(planJson))
                 {
                     throw new InvalidOperationException("AI returned invalid meal plan JSON.");
                 }
@@ -196,7 +196,7 @@ namespace MoodBite.Controllers
             try
             {
                 var updatedJson = await _geminiService.EditMealPlanAsync(aiPlan.PlanJson, instruction, _t.CurrentLang);
-                updatedJson = CleanJson(updatedJson);
+                updatedJson = AiJsonText.Clean(updatedJson);
 
                 var historyList = new List<object>();
                 if (!string.IsNullOrEmpty(aiPlan.EditHistoryJson))
@@ -299,39 +299,6 @@ namespace MoodBite.Controllers
             _db.MealPlans.Remove(plan);
             await _db.SaveChangesAsync();
             return Json(new { success = true });
-        }
-
-        // ── Helpers ───────────────────────────────────────────────────────────
-
-        private static string CleanJson(string json)
-        {
-            json = json.Trim();
-            if (json.StartsWith("```json")) json = json[7..];
-            else if (json.StartsWith("```")) json = json[3..];
-            if (json.EndsWith("```")) json = json[..^3];
-            return json.Trim();
-        }
-
-        private static bool IsValidPlanJson(string planJson)
-        {
-            if (string.IsNullOrWhiteSpace(planJson))
-            {
-                return false;
-            }
-
-            try
-            {
-                using var doc = JsonDocument.Parse(planJson);
-                var root = doc.RootElement;
-                return root.ValueKind == JsonValueKind.Array ||
-                       (root.ValueKind == JsonValueKind.Object &&
-                        root.TryGetProperty("days", out var days) &&
-                        days.ValueKind == JsonValueKind.Array);
-            }
-            catch (JsonException)
-            {
-                return false;
-            }
         }
     }
 }

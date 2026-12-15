@@ -74,7 +74,7 @@ namespace MoodBite.Controllers
                 var planJson = await _geminiService.GenerateWorkoutPlanAsync(
                     profile, fitnessLevel, equipment, workoutDuration, focusArea, daysPerWeek,
                     _translationService.CurrentLang);
-                planJson = CleanJson(planJson);
+                planJson = AiJsonText.Clean(planJson);
 
                 _db.WorkoutPlans.Add(new WorkoutPlan { UserId = user.Id, PlanJson = planJson });
                 await _db.SaveChangesAsync();
@@ -95,15 +95,6 @@ namespace MoodBite.Controllers
             }
 
             return RedirectToAction("Index");
-        }
-
-        private static string CleanJson(string json)
-        {
-            json = json.Trim();
-            if (json.StartsWith("```json")) json = json[7..];
-            else if (json.StartsWith("```")) json = json[3..];
-            if (json.EndsWith("```")) json = json[..^3];
-            return json.Trim();
         }
 
         private static string BuildFallbackWorkoutPlan(

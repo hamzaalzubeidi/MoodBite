@@ -124,6 +124,7 @@ builder.Services.AddScoped<PatientContextService>();
 builder.Services.AddScoped<ClinicPatientAccessContextService>();
 builder.Services.AddScoped<ClinicNotesService>();
 builder.Services.AddScoped<ClinicAppointmentsService>();
+builder.Services.AddScoped<ImageUploadService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 
@@ -170,6 +171,11 @@ using (var scope = app.Services.CreateScope())
     {
         var seedDemoData = app.Environment.IsDevelopment() &&
                            app.Configuration.GetValue<bool>("MoodBite:SeedDemoData");
+        if (!app.Environment.IsDevelopment() &&
+            app.Configuration.GetValue<bool>("MoodBite:SeedDemoData"))
+        {
+            app.Logger.LogWarning("MOODBITE_SEED_DEMO_DATA is true outside Development; demo seeding was skipped.");
+        }
         await DbSeeder.SeedAsync(services, seedDemoData);
     }
     catch (Exception ex)

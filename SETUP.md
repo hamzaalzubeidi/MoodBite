@@ -42,6 +42,8 @@ The local `.env` loader does not overwrite variables already set by the operatin
 - `ASPNETCORE_ENVIRONMENT=Development`
 - `MOODBITE_SEED_DEMO_DATA=true`
 
+(The 6 sample community recipes are also demo-only, because they are authored by the demo admin account.)
+
 Demo credentials for disposable local demos:
 
 | Role | Email | Password |

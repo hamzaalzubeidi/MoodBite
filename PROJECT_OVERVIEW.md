@@ -88,9 +88,8 @@ dotnet ef migrations remove
 dotnet publish -c Release
 ```
 
-### Default Admin Credentials (seeded automatically)
-- **Email:** `admin@moodbite.com`
-- **Password:** `Admin@123456`
+### Demo Accounts (local development only)
+No admin account is created automatically. Demo accounts, including the admin `admin@moodbite.com` with the local-demo password `Demo@123456`, are seeded only when BOTH `ASPNETCORE_ENVIRONMENT=Development` AND `MOODBITE_SEED_DEMO_DATA=true`. See `SETUP.md` for the full list.
 
 ---
 
@@ -166,7 +165,7 @@ MoodBite/
 │
 ├── Data/
 │   ├── ApplicationDbContext.cs       # EF Core DbContext; all DbSets and OnModelCreating
-│   └── DbSeeder.cs                   # Startup seeder: roles, admin user, diets, challenges, recipes, restaurants
+│   └── DbSeeder.cs                   # Startup seeder: roles, diets, challenges, restaurants (+ demo users/recipes/clinic when enabled)
 │
 ├── Migrations/
 │   ├── 20260413081051_InitialCreate.*          # All base tables
@@ -415,12 +414,13 @@ Key behaviours:
 
 ### Seeded Data
 `DbSeeder.cs` runs on every startup and is idempotent (skips if data exists):
-- Roles: `Admin`, `User`
-- Admin user: `admin@moodbite.com` / `Admin@123456`
+- Roles: `Admin`, `User`, `ClinicOwner`, `Dietitian`, `ClinicStaff`
 - 8 diets: keto, mediterranean, vegan, paleo, dash, intermittent-fasting, flexitarian, carnivore
 - 6 challenges: keto, mediterranean, sugar-free, vegan, intermittent-fasting, paleo
-- 6 community recipes (approved, authored by admin)
+- 6 community recipes (approved, authored by the demo admin): only when demo seeding is on
 - 50 restaurants with real coordinates across 5 countries: Jordan (Amman), Saudi Arabia (Riyadh), UAE (Dubai), Egypt (Cairo), Kuwait (Kuwait City) — re-seeded if fewer than 40 rows exist
+
+Demo seeding only (Development + `MOODBITE_SEED_DEMO_DATA=true`): admin and clinic/patient demo accounts (password `Demo@123456`), one demo clinic, and sample patient data. See `SETUP.md`.
 
 ---
 

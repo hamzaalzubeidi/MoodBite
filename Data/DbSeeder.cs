@@ -36,7 +36,7 @@ namespace MoodBite.Data
                     EmailConfirmed = true,
                     PreferredLanguage = "ar"
                 };
-                var result = await userManager.CreateAsync(admin, "Admin@123456");
+                var result = await userManager.CreateAsync(admin, "Demo@123456");
                 if (result.Succeeded)
                     await userManager.AddToRoleAsync(admin, ApplicationRoles.Admin);
             }

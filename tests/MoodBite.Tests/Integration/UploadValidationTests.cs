@@ -18,7 +18,8 @@ public class UploadValidationTests
         var controller = new ProfileController(
             provider.GetRequiredService<MoodBite.Data.ApplicationDbContext>(),
             provider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<ApplicationUser>>(),
-            TestDb.Translation("en"));
+            TestDb.Translation("en"),
+            new ImageUploadService());
         ControllerTestContext.Apply(controller, user.Id);
         var file = File("payload", "avatar.svg", "image/svg+xml");
 
