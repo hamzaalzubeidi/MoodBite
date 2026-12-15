@@ -59,7 +59,7 @@ cd C:\Users\USER\Desktop\MoodBite
 # 2. Restore packages
 dotnet restore
 
-# 3. Run (database is created and seeded automatically on first run)
+# 3. Run (pending migrations are applied and reference data is seeded automatically on startup)
 dotnet run
 
 # 4. Open browser

@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using MoodBite.Constants;
 using MoodBite.Models;
 using MoodBite.Services;
@@ -14,8 +15,17 @@ namespace MoodBite.Data
             var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
             var db = services.GetRequiredService<ApplicationDbContext>();
 
-            // Ensure database is created
-            db.Database.EnsureCreated();
+            // Apply EF Core migrations on real databases so schema changes (new columns,
+            // tables, indexes) reach existing databases. The in-memory provider used by
+            // tests cannot run migrations, so it keeps EnsureCreated.
+            if (db.Database.IsRelational())
+            {
+                await db.Database.MigrateAsync();
+            }
+            else
+            {
+                db.Database.EnsureCreated();
+            }
 
             // Seed roles
             foreach (var role in ApplicationRoles.SeededRoles)
